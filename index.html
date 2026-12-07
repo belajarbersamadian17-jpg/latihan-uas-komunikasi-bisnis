@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latihan UAS Komunikasi Bisnis FSIK4108</title>
+<style>
+  :root{
+    --bg:#f3f5fa; --card:#fff; --text:#1b2333; --muted:#5d687c; --line:#dce1ec;
+    --accent:#1f4fbf; --accent-soft:#e7eefc;
+    --ok:#17794a; --ok-soft:#e2f4ea; --bad:#b42335; --bad-soft:#fce8ea; --warn:#8a5a00;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#11151f; --card:#1a2030; --text:#e8ecf5; --muted:#a2adc2; --line:#303950;
+      --accent:#7ea2ff; --accent-soft:#25345c;
+      --ok:#63d39b; --ok-soft:#17382a; --bad:#ff8b98; --bad-soft:#442129; --warn:#f0c465;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:780px;margin:0 auto;padding:0 16px}
+  header{padding:24px 0 8px}
+  h1{margin:0;font-size:1.5rem;line-height:1.25}
+  header p{margin:6px 0 0;color:var(--muted)}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+  .bar-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .progress{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
+  .progress div{height:100%;width:0;background:var(--accent);transition:width .25s}
+  button,select{font:inherit;color:inherit}
+  select,.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 12px;cursor:pointer}
+  select:disabled{opacity:.6;cursor:not-allowed}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+  button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  details{margin:12px 0}
+  summary{cursor:pointer;color:var(--muted)}
+  .nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin-top:10px}
+  .nav button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 0;cursor:pointer}
+  .nav button.done{background:var(--accent-soft);border-color:var(--accent)}
+  .nav button.right{background:var(--ok-soft);border-color:var(--ok)}
+  .nav button.wrong{background:var(--bad-soft);border-color:var(--bad)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0;scroll-margin-top:90px}
+  .num{font-size:.85rem;color:var(--muted);margin-bottom:4px}
+  .q{margin:0 0 12px;font-weight:600}
+  ol.st{margin:0 0 12px;padding-left:22px}
+  ol.st li{margin-bottom:4px}
+  .opt{display:flex;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:8px;cursor:pointer}
+  .opt b{min-width:18px}
+  .opt:hover:not(:disabled){border-color:var(--accent)}
+  .opt.selected{background:var(--accent-soft);border-color:var(--accent)}
+  .opt.correct{background:var(--ok-soft);border-color:var(--ok)}
+  .opt.incorrect{background:var(--bad-soft);border-color:var(--bad)}
+  .opt:disabled{cursor:default}
+  .note{margin:10px 0 0;font-size:.92rem;font-weight:600}
+  .note.ok{color:var(--ok)} .note.bad{color:var(--bad)}
+  #result{display:none;text-align:center}
+  #result .score{font-size:3rem;font-weight:700;color:var(--accent);line-height:1.1}
+  #result .btn{margin:6px 4px 0}
+  .actions{text-align:center;padding:10px 0 40px}
+  #warning{color:var(--warn);min-height:1.5em;margin:8px 0}
+  .wrong-only .card.q-card.is-right{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Latihan UAS Komunikasi Bisnis (FSIK4108)</h1>
+    <p>45 soal acak. Klik salah satu jawaban pada tiap soal.</p>
+  </header>
+</div>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="bar-row">
+      <strong id="counter" aria-live="polite">0 / 45 dijawab</strong>
+      <div>
+        <select id="mode" aria-label="Mode kuis">
+          <option value="ujian">Mode Ujian</option>
+          <option value="latihan">Mode Latihan</option>
+        </select>
+        <button type="button" class="btn" id="reshuffle">Acak ulang</button>
+      </div>
+    </div>
+    <div class="progress"><div id="fill"></div></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <p id="modeInfo" style="color:var(--muted)"></p>
+  <details>
+    <summary>Daftar nomor soal</summary>
+    <div class="nav" id="nav"></div>
+  </details>
+
+  <section class="card" id="result" aria-live="polite">
+    <div>Nilai Anda</div>
+    <div class="score" id="score"></div>
+    <p id="detail"></p>
+    <button type="button" class="btn" id="filter">Tampilkan yang salah saja</button>
+    <button type="button" class="btn primary" id="again">Coba lagi</button>
+  </section>
+
+  <div id="quiz"></div>
+
+  <div class="actions">
+    <div id="warning" aria-live="polite"></div>
+    <button type="button" class="btn primary" id="submit">Selesai dan lihat nilai</button>
+  </div>
+</main>
+
+<script>
+// Soal biasa: [pertanyaan, jawaban benar, pengecoh, pengecoh, pengecoh]
+const PG = [
+ ["Pesan bisnis yang memberikan informasi selengkap mungkin menerapkan prinsip ....","Completeness","Courtesy","Consideration","Concreteness"],
+ ["Menurut Quible, Johnson, dan Mott, komunikasi yang melibatkan simbol seperti kata lisan, tulisan, dan nonverbal menunjukkan karakteristik ....","Simbolik","Unik","Dinamis","Dapat dipahami"],
+ ["Dalam komunikasi antarpersona, setiap pihak dapat berperan sebagai ....","Sumber dan penerima pesan","Pengelola dan pemilik media","Komunikator dan lembaga","Produsen dan konsumen"],
+ ["Iklan televisi yang menarik menyebabkan seseorang membeli. Ini contoh komunikasi bisnis dalam variabel ....","Efek","Sumber","Konteks","Saluran"],
+ ["Organisasi menggunakan komunikasi untuk menyatukan berbagai unit manajemen agar menuju tujuan yang sama. Fungsi yang digunakan adalah ....","Integrasi","Evaluasi","Instruksi","Emotif"],
+ ["Manajer berusaha membangun komitmen karyawan terhadap visi dan misi perusahaan. Fungsi komunikasi yang digunakan adalah ....","Persuasif","Informatif","Koordinasi","Kontrol"],
+ ["Perusahaan menayangkan iklan televisi dan ingin segera mengetahui tanggapan penonton. Kendala yang sesuai dengan karakteristik komunikasi massa adalah ....","Umpan balik tertunda dan tidak langsung","Pesan hanya diterima sebagian khalayak","Komunikator harus mengenal setiap penerima","Pesan hanya dapat disampaikan secara tatap muka"],
+ ["Contoh interogasi atau pemeriksaan dalam klasifikasi komunikasi interpersonal menurut Redding adalah ....","Atasan memeriksa karyawan yang dituduh mengambil barang organisasi","Beberapa orang membicarakan minat di luar organisasi","Atasan mewawancarai bawahan untuk mencari informasi pekerjaan","Orang-orang dengan ikatan emosional kuat saling bercerita"],
+ ["Search engine, mailing list, dan newsgroup merupakan karakteristik dari ....","Aplikasi internet","Jaringan internet","Jaringan lokal (LAN)","Web pada sistem operasi"],
+ ["Salah satu keterbatasan komunikasi lisan adalah ....","Tidak ada bukti dokumenter","Tidak ada jeda waktu antara pengiriman dan penerimaan","Pembicara mendapat perhatian pribadi pendengar","Memungkinkan umpan balik seketika"],
+ ["Dalam negosiasi, nada klien semakin tinggi dan volume suaranya meningkat. Unsur nonverbal yang paling berperan adalah ....","Pesan paralinguistik","Kinesik fasial","Kinesik gestural","Pesan proksemik"],
+ ["Berdasarkan karakteristiknya, desain komunikasi visual tidak dapat digunakan pada ....","Radio","Tanda-tanda (signs)","Gambar (drawing)","Tipografi"],
+ ["Menurut Clarkson, pemegang saham, investor, pekerja, pelanggan, dan pemasok termasuk stakeholder ....","Primer","Sekunder","Internal","Eksternal"],
+ ["Perusahaan akan mempresentasikan kebijakan kepada karyawan dengan pendidikan dan pengalaman beragam. Hal yang paling perlu diperhatikan adalah ....","Tingkat pemahaman audiens","Ukuran audiens","Posisi kunci audiens","Reaksi audiens"],
+ ["Berikut ini merupakan fungsi lobi, kecuali ....","Mencari proyek","Memengaruhi pengambil keputusan","Menafsirkan opini pejabat","Memprediksi apa yang akan terjadi"],
+ ["Dua perusahaan berbeda kepentingan menggunakan komunikasi untuk mencari penyelesaian. Fungsi negosiasi tersebut adalah ....","Menyelesaikan konflik","Membangun pengaruh","Memengaruhi keputusan","Membentuk koalisi"],
+ ["Penjual menawarkan Rp100 juta, pembeli menawar Rp90 juta, lalu sepakat di Rp95 juta. Teknik negosiasinya adalah ....","Split the difference","Lose-win","Piggyback","Push-push-pull"],
+ ["Negosiator tetap ramah tetapi tidak mengubah pendiriannya. Sikap yang ditunjukkan adalah ....","Menyenangkan dan teguh","Menyenangkan dan fleksibel","Tegas dan kompromistis","Tegas dan mengalah"],
+ ["Surat lamaran kerja memberi saran agar pembaca mengambil tindakan tertentu. Tahap ini disebut ....","Action","Attention","Interest","Desire"],
+ ["Usulan kepada pihak luar yang telah mengumumkan kebutuhannya disebut ....","Solicited proposal","Unsolicited proposal","Recommendation report","Justification report"],
+ ["Tindakan yang disepakati pada briefing sebelumnya belum diperiksa pelaksanaannya. Langkah tepat pada briefing berikutnya adalah ....","Menindaklanjuti pelaksanaan minutes briefing sebelumnya","Mengumpulkan data penunjang tiap agenda","Mengomunikasikan aturan main briefing","Mengevaluasi efektivitas waktu dan materi"],
+ ["Wawancara untuk memberi peringatan agar seseorang kembali bekerja sesuai peraturan disebut ....","Correction interview","Personal selection interview","Performance appraisal interview","Counselling interview"],
+ ["Definisi komunikasi bisnis sebagai pertukaran gagasan, pendapat, informasi, dan instruksi secara personal atau impersonal dikemukakan oleh ....","Rosenblatt","David K. Berlo","Eddy Kurnia","Raymond V. Lesikar"],
+ ["Perusahaan menyampaikan laporan kondisi keuangan kepada pemerintah. Ini termasuk ....","Komunikasi eksternal organisasi","Komunikasi internal formal","Komunikasi internal informal","Komunikasi internal nonformal"],
+ ["Gaya komunikasi terbuka yang berorientasi pada orang serta didasari kejujuran dan saling percaya memanfaatkan fungsi ....","Emotif","Informasi","Persuasi","Kontrol"],
+ ["Menurut Rao, yang dimaksud channel credibility adalah ....","Derajat kecanggihan dan tingkat kepercayaan terhadap saluran","Kesempatan penerima memberi respons melalui saluran","Luas saluran untuk menjangkau lebih banyak audiens","Potensi saluran meliput wilayah geografis luas"],
+ ["Manajer tidak langsung membantah keluhan, tetapi berusaha memahami pengalaman dari sudut pandang pelanggan. Ini menunjukkan ....","Empati","Keterbukaan","Kesetaraan","Sikap mendukung"],
+ ["Identifikasi khalayak berdasarkan faktor psikografis dilakukan melalui aspek ....","Persepsi dan motivasi","Tingkat pendidikan dan pekerjaan","Tempat tinggal dan budaya","Agama dan ras"],
+ ["Perusahaan ingin memengaruhi keputusan pemerintah tanpa tawar-menawar. Aktivitas ini disebut ....","Lobi","Negosiasi","Mediasi","Konsultasi"],
+ ["Pelobi mempelajari kecenderungan opini publik sebelum menentukan pendekatan. Teknik yang digunakan adalah ....","Menganalisis iklim","Membentuk koalisi","Menetapkan tujuan","Mengembangkan kasus"]
+];
+
+// Soal pernyataan: [pertanyaan, [pernyataan 1, 2, 3], kunci]
+const PERNYATAAN = [
+ ["Sarana yang diperlukan dalam komunikasi bisnis antara lain ....",["Teknologi komunikasi","Media komunikasi","Kemampuan secara konseptual"],"A"],
+ ["Prinsip paparan selektif menurut Bettinghaus dan Cody berarti ....",["Pendengar aktif mencari informasi yang mendukung opininya","Pendengar aktif menghindari informasi yang bertentangan dengan sikapnya","Khalayak berpartisipasi aktif dalam presentasi"],"A"],
+ ["Pernyataan yang benar tentang negosiasi informal adalah ....",["Dilakukan di luar suasana formal tanpa aturan prosedural baku","Kadang disebut lobi, yaitu tawar-menawar dalam suasana informal","Membantu jika menyangkut hal-hal yang sifatnya sistematis"],"A"],
+ ["Kelompok eksklusif cenderung terbentuk karena ....",["Anggotanya memiliki minat dan latar belakang sama","Anggota dibatasi sesuai kualitas yang dituntut kelompok","Bersifat egalitarian dengan anggota lebih banyak dan luas"],"A"],
+ ["Karakteristik majalah yang membedakannya dari surat kabar adalah ....",["Penyajian lebih dalam","Nilai aktualitas lebih tinggi","Gambar dan foto dapat dibuat banyak"],"B"],
+ ["Kelebihan komunikasi massa dibandingkan komunikasi lainnya adalah ....",["Khalayak yang dicapai relatif banyak dan tidak terbatas","Setiap orang memperoleh pesan yang berbeda","Khalayak satu sama lain berada dalam keadaan terpisah"],"B"],
+ ["Media yang menjangkau audiens besar serta menembus batas ruang dan waktu adalah ....",["Radio, televisi, dan film","Percakapan langsung dan pembicaraan dari mulut ke mulut","Surat kabar dan buku"],"B"],
+ ["Ruang lingkup stakeholders eksternal dalam komunikasi bisnis adalah ....",["Memiliki kepentingan dan ikut menentukan keberhasilan bisnis","Tidak ikut menentukan keberhasilan bisnis","Menjadi khalayak sasaran komunikasi eksternal bisnis"],"B"],
+ ["Syarat pelaksanaan diskusi kelompok adalah ....",["Tata tertib harus ketat","Setiap orang diberi kesempatan berbicara","Ada kesediaan untuk berkompromi"],"C"],
+ ["Fungsi komunikasi visual sebagai sarana identifikasi berarti ....",["Memberikan informasi dan petunjuk kepada orang lain","Dapat menunjukkan siapa seseorang atau dari mana asalnya","Identitas produk mencerminkan kualitas dan membuatnya mudah dikenali"],"C"],
+ ["Sikap yang perlu dihindari dalam negosiasi adalah ....",["Mempersiapkan diri secara sistematis sebelum negosiasi","Mengubah perundingan menjadi perdebatan","Mengurusi manusia, bukan masalahnya"],"C"],
+ ["Rumor atau selentingan akan timbul bila ....",["Organisasi berada dalam masa sulit","Kesenjangan antarkaryawan memicu ketidakpercayaan","Ada kelompok yang disukai manajer sehingga karyawan lain merasa terisolasi"],"D"],
+ ["Komunikasi lisan sebaiknya digunakan apabila ....",["Pesan tidak kompleks","Tidak diperlukan dokumentasi permanen","Dibutuhkan umpan balik langsung untuk memecahkan masalah"],"D"],
+ ["Jenis umpan balik menurut Reed Sanderlin (1982) adalah umpan balik ....",["Informasional","Korektif","Peneguhan"],"D"],
+ ["Tujuan negosiasi adalah tercapainya ....",["Kata sepakat antara kedua pihak","Solusi bagi persoalan","Kondisi saling menguntungkan (win-win)"],"D"]
+];
+
+const LETTERS = ["A","B","C","D"];
+const COMBOS = ["1 dan 2 benar","1 dan 3 benar","2 dan 3 benar","1, 2, dan 3 benar semua"];
+const $ = id => document.getElementById(id);
+
+let questions = [], answers = [], finished = false, warned = false, resetArmed = false;
+
+// Pengacakan Fisher-Yates
+function shuffle(list){
+  const a = list.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestions(){
+  const biasa = PG.map(([text, right, ...wrong]) => {
+    const options = shuffle([right, ...wrong]);
+    return { text, options, key: options.indexOf(right) };
+  });
+  // Urutan opsi soal pernyataan sengaja tetap (A=1,2  B=1,3  C=2,3  D=semua)
+  const majemuk = PERNYATAAN.map(([text, statements, key]) =>
+    ({ text, statements, options: COMBOS, key: LETTERS.indexOf(key) }));
+  return shuffle([...biasa, ...majemuk]);
+}
+
+function el(tag, className, text){
+  const node = document.createElement(tag);
+  if(className) node.className = className;
+  if(text !== undefined) node.textContent = text;
+  return node;
+}
+
+function render(){
+  $("quiz").innerHTML = "";
+  $("nav").innerHTML = "";
+  questions.forEach((q, i) => {
+    const card = el("article", "card q-card");
+    card.id = "q" + i;
+    card.appendChild(el("div", "num", "Soal " + (i + 1) + (q.statements ? " · Pilih kombinasi pernyataan yang benar" : "")));
+    card.appendChild(el("p", "q", q.text));
+    if(q.statements){
+      const ol = el("ol", "st");
+      q.statements.forEach(s => ol.appendChild(el("li", "", s)));
+      card.appendChild(ol);
+    }
+    q.options.forEach((option, j) => {
+      const btn = el("button", "opt");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", "false");
+      btn.appendChild(el("b", "", LETTERS[j] + "."));
+      btn.appendChild(el("span", "", option));
+      btn.addEventListener("click", () => choose(i, j));
+      card.appendChild(btn);
+    });
+    card.appendChild(el("p", "note"));
+    $("quiz").appendChild(card);
+
+    const jump = el("button", "", i + 1);
+    jump.type = "button";
+    jump.addEventListener("click", () => card.scrollIntoView());
+    $("nav").appendChild(jump);
+  });
+  updateProgress();
+}
+
+function isPractice(){ return $("mode").value === "latihan"; }
+
+function choose(i, j){
+  if(finished || (isPractice() && answers[i] !== null)) return;
+  answers[i] = j;
+  warned = false;
+  $("warning").textContent = "";
+  $("q" + i).querySelectorAll(".opt").forEach((btn, k) => {
+    btn.classList.toggle("selected", k === j);
+    btn.setAttribute("aria-pressed", String(k === j));
+  });
+  $("nav").children[i].className = "done";
+  if(isPractice()) reveal(i);
+  updateProgress();
+}
+
+// Tampilkan benar/salah untuk satu soal
+function reveal(i){
+  const q = questions[i], card = $("q" + i), chosen = answers[i];
+  const right = chosen === q.key;
+  card.querySelectorAll(".opt").forEach((btn, k) => {
+    btn.disabled = true;
+    btn.classList.remove("selected");
+    if(k === q.key) btn.classList.add("correct");
+    else if(k === chosen) btn.classList.add("incorrect");
+  });
+  const note = card.querySelector(".note");
+  note.className = "note " + (right ? "ok" : "bad");
+  note.textContent = right ? "✓ Benar"
+    : (chosen === null ? "✗ Belum dijawab." : "✗ Salah.") + " Jawaban yang benar: " + LETTERS[q.key];
+  card.classList.toggle("is-right", right);
+  $("nav").children[i].className = right ? "right" : "wrong";
+}
+
+function updateProgress(){
+  const done = answers.filter(a => a !== null).length;
+  $("counter").textContent = done + " / " + questions.length + " dijawab";
+  $("fill").style.width = (done / questions.length * 100) + "%";
+  $("mode").disabled = done > 0;
+  $("modeInfo").textContent = isPractice()
+    ? "Mode Latihan: benar atau salah langsung terlihat setelah diklik."
+    : "Mode Ujian: jawaban bisa diganti, hasilnya muncul setelah selesai. Mode hanya bisa diganti sebelum menjawab.";
+}
+
+function finish(){
+  if(finished) return;
+  const empty = answers.filter(a => a === null).length;
+  if(empty > 0 && !warned){
+    warned = true;
+    $("warning").textContent = "Masih ada " + empty + " soal belum dijawab. Klik sekali lagi untuk tetap selesai.";
+    return;
+  }
+  finished = true;
+  questions.forEach((_, i) => reveal(i));
+  const correct = questions.filter((q, i) => answers[i] === q.key).length;
+  $("score").textContent = Math.round(correct / questions.length * 100);
+  $("detail").textContent = "Benar " + correct + " · Salah " + (questions.length - correct - empty) + " · Kosong " + empty;
+  $("result").style.display = "block";
+  $("submit").style.display = "none";
+  $("warning").textContent = "";
+  $("result").scrollIntoView();
+}
+
+function start(){
+  questions = buildQuestions();
+  answers = questions.map(() => null);
+  finished = warned = resetArmed = false;
+  $("result").style.display = "none";
+  $("submit").style.display = "";
+  $("warning").textContent = "";
+  $("quiz").classList.remove("wrong-only");
+  $("filter").textContent = "Tampilkan yang salah saja";
+  $("reshuffle").textContent = "Acak ulang";
+  render();
+  window.scrollTo(0, 0);
+}
+
+$("submit").addEventListener("click", finish);
+$("again").addEventListener("click", start);
+$("mode").addEventListener("change", updateProgress);
+$("filter").addEventListener("click", () => {
+  const on = $("quiz").classList.toggle("wrong-only");
+  $("filter").textContent = on ? "Tampilkan semua soal" : "Tampilkan yang salah saja";
+});
+// Klik dua kali agar jawaban tidak hilang tanpa sengaja
+$("reshuffle").addEventListener("click", () => {
+  const hasAnswers = answers.some(a => a !== null);
+  if(hasAnswers && !finished && !resetArmed){
+    resetArmed = true;
+    $("reshuffle").textContent = "Klik lagi untuk hapus";
+    setTimeout(() => { resetArmed = false; $("reshuffle").textContent = "Acak ulang"; }, 3000);
+    return;
+  }
+  start();
+});
+
+start();
+</script>
+</body>
+</html>
